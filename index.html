@@ -29,6 +29,11 @@ h1{align-self:end;padding-right:3rem}
 p{margin:0 0 1.05rem;text-wrap:pretty}
 .sign{margin-top:1.7rem}
 .sign b{display:block;font-size:1.9rem;line-height:1.3}
+.sound{position:absolute;z-index:2;top:max(1.5rem,5svh);right:1.4rem;display:flex;align-items:center;gap:.5rem;min-height:44px;padding:0 1rem;border:1.5px solid var(--soft);border-radius:22px;background:var(--table);color:var(--white);font:500 1rem/1 Figtree,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.sound:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.sound svg{width:18px;height:18px;flex:none}
+.sound .bars,.sound[aria-pressed=true] .play{display:none}
+.sound[aria-pressed=true] .bars{display:block}
 .steam path{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;opacity:0;animation:rise 6s ease-in-out infinite}
 .steam path:nth-child(2){animation-delay:2s}.steam path:nth-child(3){animation-delay:4s}
 @keyframes rise{0%{opacity:0;transform:translateY(26px)}45%{opacity:.13}100%{opacity:0;transform:translateY(-40px)}}
@@ -42,6 +47,11 @@ p{margin:0 0 1.05rem;text-wrap:pretty}
 </style>
 </head>
 <body>
+<button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Music">
+<svg viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path class="play" d="M4 2.2v13.6L15.5 9z"/><path class="bars" d="M3.5 2.5h4v13h-4zM10.5 2.5h4v13h-4z"/></svg>
+<span id="soundtext">Play music</span>
+</button>
+<audio id="music" src="silent-night.m4a" loop preload="auto"></audio>
 <main class="card">
 <h1>Merry Christmas, Arthur</h1>
 <button class="cup" id="cup" type="button" aria-label="A coffee with a Christmas tree poured in the foam. Pour another.">
@@ -74,7 +84,7 @@ p{margin:0 0 1.05rem;text-wrap:pretty}
 <path d="M139-137L176-174" stroke="url(#steel)" stroke-width="17" stroke-linecap="round"/>
 </g>
 </svg>
-<span class="hint">Tap the cup for another pour</span>
+<span class="hint">Tap the cup for music and another pour</span>
 </button>
 <div class="letter">
 <p>Thank you for taking me on as your mentee this year, and for treating me to that lovely meal at the Jockey Club. The food was excellent, and so was the company.</p>
@@ -118,7 +128,18 @@ function pour(){
   const T=lead+s.length*step+700,f=s.map(([,,x,y],i)=>({transform:`translate(${x+(i%2?4:-4)}px,${y}px)`,opacity:1,offset:(lead+i*step)/T}));
   jug.animate([{transform:'translate(130px,-150px)',opacity:0,offset:0},...f,{transform:'translate(130px,-150px)',opacity:0,offset:1}],{duration:T,easing:'ease-in-out'});
 }
-$('cup').addEventListener('click',pour);
+// Browsers only allow sound after a tap, so the cup and the button both start it.
+const music=$('music'),btn=$('sound');
+let off=false,hidden=false;
+const start=()=>music.play().catch(()=>{});
+const show=()=>{const on=!music.paused;btn.setAttribute('aria-pressed',on);$('soundtext').textContent=on?'Pause music':'Play music'};
+['play','pause'].forEach(e=>music.addEventListener(e,show));
+btn.addEventListener('click',()=>{off=!music.paused;off?music.pause():start()});
+$('cup').addEventListener('click',()=>{pour();if(!off)start()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hidden=!music.paused;music.pause()}else if(hidden){hidden=false;start()}});
+document.addEventListener('WeixinJSBridgeReady',()=>{if(!off)start()});
+start();
 pour();
 }
 </script>
